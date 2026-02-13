@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>عداد تنازلي تفصيلي شامل</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ===== المتغيرات الأساسية ===== */
+    :root {
+      /* الوضع المظلم */
+      --bg: linear-gradient(135deg, #0c0c1a 0%, #1a0033 50%, #0f0f23 100%);
+      --card: rgba(20, 20, 40, 0.95);
+      --accent: #00ff88;
+      --glow: rgba(0, 255, 136, 0.4);
+      --text: #e0e7ff;
+      --text-dim: #94a3b8;
+      --border: rgba(0, 255, 136, 0.3);
+      --shadow: 0 25px 70px rgba(0,0,0,0.5);
+    }
+
+    /* الوضع المضيء */
+    [data-theme="light"] {
+      --bg: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #f8fafc 100%);
+      --card: rgba(255, 255, 255, 0.95);
+      --accent: #059669;
+      --glow: rgba(5, 150, 105, 0.3);
+      --text: #0f172a;
+      --text-dim: #475569;
+      --border: rgba(5, 150, 105, 0.3);
+      --shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cairo', sans-serif;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 1rem; transition: all 0.4s ease;
+    }
+
+    /* زر تبديل الثيم */
+    .theme-toggle {
+      position: fixed; top: 2rem; right: 2rem; z-index: 1000;
+      width: 60px; height: 60px; border-radius: 50%;
+      border: 3px solid var(--border); background: var(--card);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 1.5rem; transition: all 0.4s ease;
+      box-shadow: var(--shadow);
+    }
+    .theme-toggle:hover {
+      transform: scale(1.1) rotate(180deg); box-shadow: 0 0 30px var(--glow);
+    }
+
+    .header {
+      text-align: center; margin-bottom: 3rem; z-index: 10;
+    }
+    .title {
+      font-size: clamp(2rem, 6vw, 4rem); font-weight: 700; margin-bottom: 0.5rem;
+      background: linear-gradient(45deg, var(--accent), #00cc6a);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* الشبكة الرئيسية */
+    .timer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 2rem; max-width: 1600px; width: 100%;
+    }
+
+    .time-unit {
+      background: var(--card); border-radius: 24px;
+      padding: 2rem 1.5rem; border: 2px solid rgba(255,255,255,0.1);
+      box-shadow: var(--shadow); position: relative;
+      backdrop-filter: blur(20px); transition: all 0.4s ease;
+    }
+
+    .time-unit:hover {
+      transform: translateY(-15px) scale(1.02);
+      border-color: var(--accent); box-shadow: 0 40px 100px var(--glow);
+    }
+
+    .main-value {
+      font-family: 'Orbitron', monospace; font-size: clamp(2.2rem, 9vw, 4.5rem);
+      font-weight: 900; color: var(--accent);
+      text-shadow: 0 0 40px var(--glow); margin-bottom: 1.2rem;
+      letter-spacing: 5px; text-align: center;
+    }
+
+    .unit-label {
+      font-size: 1rem; color: var(--text); font-weight: 700;
+      margin-bottom: 1.2rem; text-align: center;
+      text-transform: uppercase; letter-spacing: 1px;
+    }
+
+    .sub-values {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 0.8rem; font-family: 'Orbitron', monospace; font-size: 0.85rem;
+    }
+
+    .sub-item {
+      background: rgba(255,255,255,0.08); border-radius: 12px;
+      padding: 0.8rem 0.4rem; text-align: center;
+      border: 1px solid rgba(255,255,255,0.15); transition: all 0.3s ease;
+    }
+    .sub-item:hover { background: rgba(255,255,255,0.15); transform: scale(1.05); }
+
+    .sub-value { font-weight: 700; color: var(--text); margin-bottom: 0.3rem; }
+    .sub-label { font-size: 0.65rem; color: var(--text-dim); font-weight: 600; }
+
+    /* لوحة الإدارة */
+    .admin-panel {
+      margin-top: 3rem; padding: 2.5rem; background: var(--card);
+      border-radius: 24px; border: 2px solid var(--border); display: none;
+      backdrop-filter: blur(20px); max-width: 700px; width: 100%;
+    }
+
+    .admin-row {
+      display: grid; grid-template-columns: 2fr 1fr 2fr; gap: 1.5rem;
+      align-items: end; margin-bottom: 1rem;
+    }
+    .admin-input {
+      padding: 1.2rem; border: 2px solid var(--border); border-radius: 16px;
+      background: rgba(255,255,255,0.1); color: var(--text); font-size: 1.1rem;
+      transition: all 0.3s ease;
+    }
+    .admin-input:focus {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--glow);
+      background: rgba(255,255,255,0.2);
+    }
+    .admin-btn {
+      padding: 1.2rem 2.5rem; background: linear-gradient(135deg, var(--accent), #00cc6a);
+      color: #000; border: none; border-radius: 16px; font-weight: 700;
+      font-size: 1.1rem; cursor: pointer; transition: all 0.3s ease;
+    }
+    .admin-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 40px var(--glow); }
+
+    /* الاستجابة للشاشات */
+    @media (max-width: 1200px) {
+      .timer-grid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+      .admin-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      body { padding: 1rem 0.5rem; }
+      .timer-grid { grid-template-columns: 1fr; gap: 1.2rem; }
+      .time-unit { padding: 1.8rem 1.2rem; }
+      .main-value { font-size: clamp(2rem, 12vw, 3.5rem); }
+      .theme-toggle { top: 1.5rem; right: 1.5rem; width: 55px; height: 55px; }
+    }
+    @media (max-width: 480px) {
+      .header { margin-bottom: 2rem; }
+      .title { font-size: clamp(1.8rem, 8vw, 3rem); }
+      .admin-panel { padding: 2rem 1.5rem; margin-top: 2rem; }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <!-- زر تبديل الثيم -->
+  <button class="theme-toggle" id="themeToggle" title="تبديل الثيم">
+    <span class="sun-icon">☀️</span><span class="moon-icon">🌙</span>
+  </button>
+
+  <div class="header">
+    <h1 class="title" id="eventTitle">العد التنازلي التفصيلي الشامل</h1>
+  </div>
+
+  <div class="timer-grid">
+    <!-- السنوات -->
+    <div class="time-unit">
+      <div class="main-value" id="yearsMain">01</div>
+      <div class="unit-label">سنوات</div>
+      <div class="sub-values">
+        <div class="sub-item"><div class="sub-value" id="yearsMonths">04</div><div class="sub-label">أشهر</div></div>
+        <div class="sub-item"><div class="sub-value" id="yearsWeeks">17</div><div class="sub-label">أسابيع</div></div>
+        <div class="sub-item"><div class="sub-value" id="yearsDays">125</div><div class="sub-label">أيام</div></div>
+        <div class="sub-item"><div class="sub-value" id="yearsSeconds">10.8M</div><div class="sub-label">ثواني</div></div>
+      </div>
+    </div>
+
+    <!-- الشهور -->
+    <div class="time-unit">
+      <div class="main-value" id="monthsMain">04</div>
+      <div class="unit-label">أشهر</div>
+      <div class="sub-values">
+        <div class="sub-item"><div class="sub-value" id="monthsWeeks">17</div><div class="sub-label">أسابيع</div></div>
+        <div class="sub-item"><div class="sub-value" id="monthsDays">125</div><div class="sub-label">أيام</div></div>
+        <div class="sub-item"><div class="sub-value" id="monthsHours">3000</div><div class="sub-label">ساعات</div></div>
+        <div class="sub-item"><div class="sub-value" id="monthsSeconds">10.8M</div><div class="sub-label">ثواني</div></div>
+      </div>
+    </div>
+
+    <!-- الأسابيع -->
+    <div class="time-unit">
+      <div class="main-value" id="weeksMain">17</div>
+      <div class="unit-label">أسابيع</div>
+      <div class="sub-values">
+        <div class="sub-item"><div class="sub-value" id="weeksDays">125</div><div class="sub-label">أيام</div></div>
+        <div class="sub-item"><div class="sub-value" id="weeksHours">3000</div><div class="sub-label">ساعات</div></div>
+        <div class="sub-item"><div class="sub-value" id="weeksMinutes">180K</div><div class="sub-label">دقائق</div></div>
+        <div class="sub-item"><div class="sub-value" id="weeksSeconds">10.8M</div><div class="sub-label">ثواني</div></div>
+      </div>
+    </div>
+
+    <!-- الأيام -->
+    <div class="time-unit">
+      <div class="main-value" id="daysMain">04</div>
+      <div class="unit-label">أيام</div>
+      <div class="sub-values">
+        <div class="sub-item"><div class="sub-value" id="daysHours">120</div><div class="sub-label">ساعات</div></div>
+        <div class="sub-item"><div class="sub-value" id="daysMinutes">7200</div><div class="sub-label">دقائق</div></div>
+        <div class="sub-item"><div class="sub-value" id="daysSeconds">432K</div><div class="sub-label">ثواني</div></div>
+        <div class="sub-item"><div class="sub-value" id="daysMs">432M</div><div class="sub-label">أجزاء</div></div>
+      </div>
+    </div>
+
+    <!-- الساعات -->
+    <div class="time-unit">
+      <div class="main-value" id="hoursMain">02</div>
+      <div class="unit-label">ساعات</div>
+      <div class="sub-values">
+        <div class="sub-item"><div class="sub-value" id="hoursMinutes">120</div><div class="sub-label">دقائق</div></div>
+        <div class="sub-item"><div class="sub-value" id="hoursSeconds">7200</div><div class="sub-label">ثواني</div></div>
+        <div class="sub-item"><div class="sub-value" id="hoursMs">7.2M</div><div class="sub-label">أجزاء</div></div>
+        <div class="sub-item"><div class="sub-label">-</div></div>
+      </div>
+    </div>
+
+    <!-- الدقائق -->
+    <div class="time-unit">
+      <div class="main-value" id="minutesMain">40</div>
+      <div class="unit-label">دقائق</div>
+      <div class="sub-values">
+        <div class="sub-item"><div class="sub-value" id="minutesSeconds">2400</div><div class="sub-label">ثواني</div></div>
+        <div class="sub-item"><div class="sub-value" id="minutesMs">2.4M</div><div class="sub-label">أجزاء</div></div>
+        <div class="sub-item"><div class="sub-label">-</div></div>
+        <div class="sub-item"><div class="sub-label">-</div></div>
+      </div>
+    </div>
+
+    <!-- الثواني -->
+    <div class="time-unit">
+      <div class="main-value" id="secondsMain">30</div>
+      <div class="unit-label">ثواني</div>
+      <div class="sub-values">
+        <div class="sub-item"><div class="sub-value" id="secondsMs">035</div><div class="sub-label">أجزاء</div></div>
+        <div class="sub-item"><div class="sub-label">-</div></div>
+        <div class="sub-item"><div class="sub-label">-</div></div>
+        <div class="sub-item"><div class="sub-label">-</div></div>
+      </div>
+    </div>
+
+    <!-- الأجزاء -->
+    <div class="time-unit">
+      <div class="main-value" id="msMain">035</div>
+      <div class="unit-label">أجزاء ثانية</div>
+      <div class="sub-values">
+        <div class="sub-item"><div class="sub-label">-</div></div>
+        <div class="sub-item"><div class="sub-label">-</div></div>
+        <div class="sub-item"><div class="sub-label">-</div></div>
+        <div class="sub-item"><div class="sub-label">-</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- لوحة الإدارة -->
+  <div class="admin-panel" id="adminPanel">
+    <div class="admin-row">
+      <input type="text" id="titleInput" class="admin-input" placeholder="عنوان الحدث...">
+      <input type="datetime-local" id="dateInput" class="admin-input">
+      <button class="admin-btn" onclick="saveSettings()">💾 حفظ التغييرات</button>
+    </div>
+  </div>
+
+  <script>
+    let targetTime = Date.now() + (365*24*3600*1000 + 4*30*24*3600*1000 + 3*7*24*3600*1000 + 4*24*3600*1000 + 2*3600*1000 + 40*60*1000 + 30*1000 + 350);
+
+    // تبديل الثيم
+    document.getElementById('themeToggle').onclick = () => {
+      document.body.dataset.theme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('theme', document.body.dataset.theme);
+    };
+
+    // تحميل الثيم
+    if (localStorage.getItem('theme') === 'light') {
+      document.body.dataset.theme = 'light';
+    }
+
+    function updateTimer() {
+      let diff = targetTime - Date.now();
+      if (diff < 0) diff = 0;
+
+      // الأجزاء
+      const ms = Math.floor(diff % 1000);
+      document.getElementById('msMain').textContent = ms.toString().padStart(3,'0');
+
+      // الثواني
+      let sec = Math.floor(diff / 1000);
+      const s = sec % 60;
+      document.getElementById('secondsMain').textContent = s.toString().padStart(2,'0');
+      document.getElementById('secondsMs').textContent = ms.toString();
+
+      // الدقائق
+      let min = Math.floor(sec / 60);
+      const m = min % 60;
+      document.getElementById('minutesMain').textContent = m.toString().padStart(2,'0');
+      document.getElementById('minutesSeconds').textContent = sec.toLocaleString();
+      document.getElementById('minutesMs').textContent = (sec*1000+ms).toLocaleString();
+
+      // الساعات
+      let hr = Math.floor(min / 60);
+      const h = hr % 24;
+      document.getElementById('hoursMain').textContent = h.toString().padStart(2,'0');
+      document.getElementById('hoursMinutes').textContent = min.toLocaleString();
+      document.getElementById('hoursSeconds').textContent = sec.toLocaleString();
+      document.getElementById('hoursMs').textContent = (sec*1000+ms).toLocaleString();
+
+      // الأيام
+      let day = Math.floor(hr / 24);
+      const d = day % 7;
+      document.getElementById('daysMain').textContent = d.toString().padStart(2,'0');
+      document.getElementById('daysHours').textContent = hr.toLocaleString();
+      document.getElementById('daysMinutes').textContent = min.toLocaleString();
+      document.getElementById('daysSeconds').textContent = sec.toLocaleString();
+      document.getElementById('daysMs').textContent = (sec*1000+ms).toLocaleString();
+
+      // الأسابيع
+      let week = Math.floor(day / 7);
+      const w = week % 4;
+      document.getElementById('weeksMain').textContent = w.toString().padStart(2,'0');
+      document.getElementById('weeksDays').textContent = day.toLocaleString();
+      document.getElementById('weeksHours').textContent = hr.toLocaleString();
+      document.getElementById('weeksMinutes').textContent = min.toLocaleString();
+      document.getElementById('weeksSeconds').textContent = sec.toLocaleString();
+
+      // الشهور
+      let month = Math.floor(day / 30);
+      const mo = month % 12;
+      document.getElementById('monthsMain').textContent = mo.toString().padStart(2,'0');
+      document.getElementById('monthsWeeks').textContent = week.toLocaleString();
+      document.getElementById('monthsDays').textContent = day.toLocaleString();
+      document.getElementById('monthsHours').textContent = hr.toLocaleString();
+      document.getElementById('monthsSeconds').textContent = sec.toLocaleString();
+
+      // السنوات
+      const year = Math.floor(month / 12);
+      document.getElementById('yearsMain').textContent = year.toString().padStart(2,'0');
+      document.getElementById('yearsMonths').textContent = month.toLocaleString();
+      document.getElementById('yearsWeeks').textContent = week.toLocaleString();
+      document.getElementById('yearsDays').textContent = day.toLocaleString();
+      document.getElementById('yearsSeconds').textContent = sec.toLocaleString();
+
+      requestAnimationFrame(updateTimer);
+    }
+
+    function saveSettings() {
+      const title = document.getElementById('titleInput').value || 'العد التنازلي';
+      const date = document.getElementById('dateInput').value;
+      if (date) {
+        targetTime = new Date(date + ':00').getTime();
+        document.getElementById('eventTitle').textContent = title;
+        localStorage.setItem('countdownData', JSON.stringify({targetTime, title}));
+        alert('✅ تم الحفظ للكل!');
+      }
+    }
+
+    // لوحة الإدارة
+    if (location.search.includes('admin=1')) {
+      document.getElementById('adminPanel').style.display = 'block';
+    }
+
+    updateTimer();
+  </script>
+</body>
+</html>
